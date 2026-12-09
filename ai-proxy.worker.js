@@ -1592,7 +1592,7 @@ function emailLayout(brand, site, title, bodyHtml, why, footHtml, navHtml, socia
 ${/* Centred: a mark alone in the corner left most of the bar empty, which read as
      something missing rather than as restraint. The lockup carries the wordmark and the
      shop's own line itself, so the text under it is only for the no-image fallback. */ ""}
-<tr><td align="center" style="background:#2C463F;padding:26px 24px 22px;border-radius:6px 6px 0 0">${site ? `<img src="${esc(site)}assets/email/hw-logo-light.png" width="360" height="45" alt="${b}" style="display:block;margin:0 auto;border:0;width:360px;max-width:100%;height:auto">` : `<span style="font-family:Georgia,serif;font-size:22px;color:#ffffff">${b}</span>
+<tr><td align="center" style="background:#2C463F;padding:26px 24px 22px;border-radius:6px 6px 0 0">${site ? `<img src="${esc(site)}assets/email/hw-logo-light.png" width="360" height="71" alt="${b}" style="display:block;margin:0 auto;border:0;width:360px;max-width:100%;height:auto">` : `<span style="font-family:Georgia,serif;font-size:22px;color:#ffffff">${b}</span>
 <div style="font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:#A9B8B2;margin:11px 0 0">Woven for the way you live</div>`}</td></tr>
 ${navHtml ? `<tr><td align="center" style="background:#243A34;padding:11px 18px">${navHtml}</td></tr>` : ""}
 <tr><td style="padding:30px 28px 26px">
