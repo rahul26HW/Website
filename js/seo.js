@@ -56,6 +56,33 @@
         s.textContent = JSON.stringify(Array.isArray(o.jsonld) ? o.jsonld : [o.jsonld]).replace(/</g, '\\u003c');
         document.head.appendChild(s);
       }
+    },
+
+    /* Adds the rating fields to the Product node already on the page.
+
+       The page is drawn before the reviews have been asked for — they are one more round
+       trip, and nothing should wait on them — so the tag goes out without a rating and is
+       topped up when they land. A crawler that runs the page's scripts reads the tag as it
+       finally stands, which is this version.
+
+       Called with null when there is nothing of our own to show, and then it leaves the
+       tag exactly as it was. */
+    addProductRating: function (bits) {
+      if (!bits) return false;
+      var el = document.getElementById('hwJsonLd');
+      if (!el) return false;
+      var nodes;
+      try { nodes = JSON.parse(el.textContent); } catch (e) { return false; }
+      if (!Array.isArray(nodes)) nodes = [nodes];
+      var hit = false;
+      nodes.forEach(function (n) {
+        if (!n || n['@type'] !== 'Product') return;
+        if (bits.aggregateRating) n.aggregateRating = bits.aggregateRating;
+        if (bits.review && bits.review.length) n.review = bits.review;
+        hit = true;
+      });
+      if (hit) el.textContent = JSON.stringify(nodes).replace(/</g, '\\u003c');
+      return hit;
     }
   };
 })(window.HW = window.HW || {});

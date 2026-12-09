@@ -23,7 +23,53 @@
     return { '@type': 'PostalAddress', streetAddress: street || undefined, addressLocality: m[1], addressRegion: m[2], postalCode: m[3], addressCountry: 'US' };
   }
 
+  /* Ratings for search results, built ONLY from reviews written here.
+
+     Google's review-snippet guidelines say plainly: "Don't aggregate reviews or ratings
+     from other websites." Nearly everything the shop shows was carried over from Amazon,
+     Walmart and JCPenney — honest to display, with no verified-buyer badge and the source
+     owned up to under the heading, but it was not written on this site and so it cannot go
+     in the markup. Putting it there risks a manual action, and that has Google ignore the
+     structured data on every page, not only this one.
+
+     The test is the same one the review card uses for its badge: no `source` means the
+     person bought it here and the server checked the order against it. Until the shop has
+     reviews of its own this returns nothing and the product keeps Search Console's
+     "missing field" note — non-critical, and the truthful state of things. */
+  function ownReviews(items) {
+    return (items || []).filter(function (r) { return !r.source && Number(r.rating) > 0; });
+  }
+
   HW.ld = {
+    /* A public_reviews payload → the two schema.org fields, or null when nothing in it
+       was written here. */
+    reviewBits: function (d) {
+      var own = ownReviews(d && d.items);
+      if (!own.length) return null;
+      var sum = own.reduce(function (a, r) { return a + Number(r.rating); }, 0);
+      return {
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: (sum / own.length).toFixed(1),
+          reviewCount: own.length,
+          bestRating: 5,
+          worstRating: 1
+        },
+        /* A handful is enough for a snippet and keeps the tag small. Same order they are
+           shown in, so the markup matches the page. */
+        review: own.slice(0, 5).map(function (r) {
+          var when = r.writtenAt || r.createdAt;
+          return {
+            '@type': 'Review',
+            reviewRating: { '@type': 'Rating', ratingValue: Number(r.rating), bestRating: 5, worstRating: 1 },
+            author: { '@type': 'Person', name: HW.reviews.displayName(r.name) },
+            name: r.title || undefined,
+            reviewBody: r.body || undefined,
+            datePublished: when ? String(when).slice(0, 10) : undefined
+          };
+        })
+      };
+    },
     breadcrumb: function (items) {
       return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(function (it, i) {
         return { '@type': 'ListItem', position: i + 1, name: it[0], item: HW.absUrl(it[1]) };

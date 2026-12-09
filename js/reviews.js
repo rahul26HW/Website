@@ -82,6 +82,8 @@
     var n = String(name || '').trim();
     return (!n || PLACEHOLDER.test(n)) ? 'Anonymous' : n;
   }
+  /* The structured data prints the same name the card does, so it is shared. */
+  HW.reviews.displayName = displayName;
 
   /* The stars beside the price. Separate from the section below so a redraw can put them
      back without another round trip. */
@@ -118,6 +120,10 @@
        again from memory rather than asked for again. */
     HW.reviews.summary = { id: productId, n: n, avg: d.average };
     HW.reviews.paintTop();
+
+    /* Search engines get a rating only for what was written here — see HW.ld.reviewBits.
+       Carried-over marketplace reviews stay on the page and out of the markup. */
+    try { if (HW.ld && HW.seo.addProductRating) HW.seo.addProductRating(HW.ld.reviewBits(d)); } catch (e) {}
 
     if (!n) {
       el.innerHTML = '<div class="rv-empty"><h2>Reviews</h2>' +
