@@ -1596,8 +1596,11 @@ ${/* Centred: a mark alone in the corner left most of the bar empty, which read 
 <div style="font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:#A9B8B2;margin:11px 0 0">Woven for the way you live</div>`}</td></tr>
 ${navHtml ? `<tr><td align="center" style="background:#243A34;padding:11px 18px">${navHtml}</td></tr>` : ""}
 <tr><td style="padding:30px 28px 26px">
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:27px;line-height:1.25;margin:0 0 6px">${esc(title)}</h1>
-<div style="width:38px;height:2px;background:#C9922F;margin:0 0 18px"></div>
+${/* The 38px gold rule that used to sit here was a fixed width, so it underlined
+     whatever the headline opened with rather than reading as a rule beneath it --
+     under "30% off everything" it looked like an underline on the number.
+     26px = the old 6px + the rule's own 2px + its 18px margin, so spacing is unchanged. */ ""}
+<h1 style="font-family:Georgia,serif;font-weight:400;font-size:27px;line-height:1.25;margin:0 0 26px">${esc(title)}</h1>
 ${bodyHtml}
 </td></tr>
 ${/* A dark close, the way the site ends, rather than the message fading out into the
