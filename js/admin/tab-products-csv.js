@@ -5,28 +5,31 @@
   'use strict';
 
   var A = HW.A, u = HW.u, esc = u.esc;
-  var COLS = ['handle', 'name', 'type', 'category', 'subcategory', 'sku', 'upc', 'color', 'size', 'price', 'sale_price', 'stock',
-    'images', 'description', 'features', 'care', 'material', 'collection', 'origin', 'badge', 'featured', 'hidden',
-    'seo_title', 'seo_description', 'image_alt'];
-  var OLD_COLS = ['color_hex', 'color_images', 'weight']; // older exports: still understood, no longer written
+  /* One column per photo, so every link sits in its own cell instead of all of them crammed into one. */
+  var IMG_COLS = ['image_1', 'image_2', 'image_3', 'image_4', 'image_5', 'image_6', 'image_7', 'image_8'];
+  var COLS = ['handle', 'name', 'type', 'category', 'subcategory', 'sku', 'upc', 'color', 'size', 'price', 'sale_price', 'stock']
+    .concat(IMG_COLS, ['description', 'features', 'care', 'material', 'collection', 'origin', 'badge', 'featured', 'hidden',
+      'seo_title', 'seo_description', 'image_alt']);
+  var OLD_COLS = ['color_hex', 'color_images', 'images', 'weight']; // older exports: still understood, no longer written
   var SEP = ' | ';
   var MEDIA = 'https://soydgxrrwozmiqzutypr.supabase.co/storage/v1/object/public/media/products/';
   /* Filled-in examples at the top of every export and template. Import skips any handle that starts with "example-". */
   var SAMPLE = [
     { handle: 'example-cotton-bath-towel', name: 'EXAMPLE – Cotton Bath Towel, Set of 2 – Blue', type: 'simple', category: 'Towels', subcategory: 'Towels',
       sku: 'EX-TWL-BL', price: '34.00', sale_price: '29.99', stock: 25,
-      images: MEDIA + 'willow-collection-bath-towels-set-of-2-2/2026/twi2pc27bl-liv-mb2q2o.webp' + SEP + MEDIA + 'willow-collection-bath-towels-set-of-2-2/2026/twi2pc27bl-wbg-mj4pxs.webp',
+      image_1: MEDIA + 'willow-collection-bath-towels-set-of-2-2/2026/twi2pc27bl-liv-mb2q2o.webp',
+      image_2: MEDIA + 'willow-collection-bath-towels-set-of-2-2/2026/twi2pc27bl-wbg-mj4pxs.webp',
       description: 'Soft, absorbent cotton bath towels. (Sample row: copy it, change the handle, then fill in your product.)',
       features: '100% cotton' + SEP + '630 GSM, thick and plush' + SEP + 'Size: 27 x 54 inches', care: 'Machine wash cold. Tumble dry low.',
       material: '100% cotton', origin: 'India', badge: 'New', featured: 'no', hidden: 'yes',
       seo_title: 'Cotton Bath Towels, Set of 2', seo_description: 'Soft, absorbent 630 GSM cotton bath towels.', image_alt: 'Two folded blue cotton bath towels' },
     { handle: 'example-bath-rug-collection', name: 'EXAMPLE – Striped Bath Rug', type: 'collection', category: 'Rugs', subcategory: 'Bath Rugs',
       sku: 'EX-RUG-BL-2020', color: 'Blue', size: '20"x20"', price: '19.99', stock: 10, badge: 'Best Seller',
-      images: MEDIA + 'gradiation-rug-collection/2026/bgrd2020bl-s3wj4i.webp',
+      image_1: MEDIA + 'gradiation-rug-collection/2026/bgrd2020bl-s3wj4i.webp',
       description: 'A collection: one row per color × size. Product details go on the first row; later rows only need handle, sku, color, size, price and stock.',
       features: 'Soft cotton' + SEP + 'Non-slip backing', care: 'Machine wash cold.', material: '100% cotton', origin: 'India', featured: 'no', hidden: 'yes' },
     { handle: 'example-bath-rug-collection', sku: 'EX-RUG-BL-2134', color: 'Blue', size: '21"x34"', price: '24.99', stock: 8,
-      images: MEDIA + 'gradiation-rug-collection/2026/bgrd2134bl-zz8k6x.webp' },
+      image_1: MEDIA + 'gradiation-rug-collection/2026/bgrd2134bl-zz8k6x.webp' },
     { handle: 'example-bath-rug-collection', sku: 'EX-RUG-PK-2020', color: 'Pink', size: '20"x20"', price: '19.99', stock: 0 }
   ];
   var isSample = function (h) { return /^example-/i.test(String(h || '').trim()); };
@@ -45,6 +48,18 @@
     var l = (arr || []).map(str).filter(Boolean), pu = str((arr || [])[primary || 0]);
     if (pu && l.indexOf(pu) > 0) { l.splice(l.indexOf(pu), 1); l.unshift(pu); } // main photo first
     return l;
+  }
+  /* Spread the photos across their own cells: image_1 is the main one, then the rest in order. */
+  function imgCells(o, arr, primary) {
+    var l = photos(arr, primary);
+    IMG_COLS.forEach(function (k, i) { o[k] = l[i] || ''; });
+    return o;
+  }
+  /* Read them back out of a row. Older files with one "images" cell of | -separated links still work. */
+  function rowImages(r) {
+    var l = [];
+    IMG_COLS.forEach(function (k) { if (r[k]) l.push(str(r[k])); });
+    return l.length ? l : list(r.images);
   }
   function pad8(l) { l = l.slice(0, 8); while (l.length < 8) l.push(''); return l; }
 
@@ -72,12 +87,12 @@
             var price = v.price != null ? v.price : sz.price != null ? sz.price : p.basePrice;
             var sale = v.salePrice != null ? v.salePrice : sz.salePrice != null ? sz.salePrice : p.baseSalePrice;
             push(Object.assign({}, base, { type: 'collection', sku: v.sku || '', upc: v.upc || '', color: col.label, color_hex: col.hex || '', size: sz.label,
-              price: price, sale_price: sale, stock: stock(v.sku), images: photos(v.images, v.primary).join(SEP), color_images: photos(col.images, col.primary).join(SEP) }));
+              price: price, sale_price: sale, stock: stock(v.sku) }, imgCells({}, v.images, v.primary)));
           });
         });
       } else {
         var key = p.sku && has(inv, p.sku) ? p.sku : has(inv, p.id) ? p.id : p.sku;
-        push(Object.assign({}, base, { type: 'simple', sku: p.sku || '', upc: p.upc || '', price: p.price, sale_price: p.salePrice, stock: stock(key), images: photos(p.images, p.primary).join(SEP) }));
+        push(Object.assign({}, base, { type: 'simple', sku: p.sku || '', upc: p.upc || '', price: p.price, sale_price: p.salePrice, stock: stock(key) }, imgCells({}, p.images, p.primary)));
       }
     });
     return rows;
@@ -233,7 +248,8 @@
       if (sa !== undefined) p.salePrice = sa;
       if (!(p.price > 0)) errors.push('Price is required');
       if (p.salePrice != null && p.salePrice >= p.price) errors.push('Sale price must be lower than the price');
-      if (r.images && list(r.images).join('|') !== photos(p.images, p.primary).join('|')) { p.images = checkUrls(list(r.images), r.line); p.primary = 0; p.image = p.images[0] || ''; }
+      var pim = rowImages(r);
+      if (pim.length && pim.join('|') !== photos(p.images, p.primary).join('|')) { p.images = checkUrls(pim, r.line); p.primary = 0; p.image = p.images[0] || ''; }
       takeStock(r, p.sku || p.id);
     } else {
       var cOpt = optC(p), sOpt = optS(p), newSizes = {};
@@ -280,7 +296,8 @@
           if (newSizes[sz.id] && sz[f[1]] == null) sz[f[1]] = val;
           if (sz[f[1]] === val) delete v[f[1]]; else v[f[1]] = val;
         });
-        if (r.images && list(r.images).join('|') !== photos(v.images, v.primary).join('|')) { v.images = checkUrls(list(r.images), r.line); v.primary = 0; }
+        var vim = rowImages(r);
+        if (vim.length && vim.join('|') !== photos(v.images, v.primary).join('|')) { v.images = checkUrls(vim, r.line); v.primary = 0; }
         takeStock(r, v.sku);
         if (!Object.keys(v).length) delete p.variants[key];
       });
@@ -371,7 +388,7 @@
     ['color / size', 'Collections only: the color name and size name of this row.'],
     ['price / sale_price', 'In dollars. Leave sale_price empty for no sale; type <code>none</code> to remove a sale.'],
     ['stock', 'Quantity on hand (whole number).'],
-    ['images', 'Photo links for this SKU (https://…), separated by <code> | </code>. The first is the main photo.'],
+    ['image_1 / image_2', 'Photo links for this SKU (https://…) — one per cell, through <code>image_8</code>. <code>image_1</code> is the main photo.'],
     ['description / features / care / material / origin', 'Product text. Features: one bullet per item, separated by <code> | </code>.'],
     ['badge', 'Optional label on the product card. One of: ' + HW.m.BADGES.map(function (b) { return '<code>' + b + '</code>'; }).join(', ') + '. Type <code>none</code> to remove it.'],
     ['featured', '<code>yes</code> puts it in “Featured this season” on the homepage.'],
