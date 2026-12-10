@@ -87,18 +87,20 @@
     var nFilled = imgs.filter(Boolean).length;
     return '<div class="photogrid8" data-key="' + esc(key || '') + '">' + imgs.map(function (url, i) {
       var id = 'ph_' + bindBase.replace(/[^a-z0-9]/gi, '_') + '_' + i;
-      var isPrim = (primary || 0) === i;
+      var isMain = !!url && url === String((A.edit && A.edit.cardImage) || '').trim();
       var pos = imgs.slice(0, i).filter(Boolean).length;   // this photo's place among the filled ones
       var opts = '';
       for (var n = 0; n < nFilled; n++) opts += '<option value="' + n + '"' + (n === pos ? ' selected' : '') + '>' + (n + 1) + '</option>';
-      return '<div class="photoslot' + (isPrim && url ? ' isprim' : '') + '" data-i="' + i + '">' +
+      return '<div class="photoslot' + (isMain ? ' ismain' : '') + '" data-i="' + i + '">' +
         (url ? '<img class="slotthumb" draggable="true" src="' + esc(HW.asset(url)) + '" alt="" loading="lazy" data-check-img>' : '<span class="slotthumb empty" aria-hidden="true"></span>') +
         '<label class="sr-only" for="' + id + '">Photo ' + (i + 1) + ' URL</label>' +
         '<input id="' + id + '" type="text" value="' + esc(url) + '" placeholder="Photo ' + (i + 1) + '" data-bind="' + bindBase + '.' + i + '" data-type="trim">' +
         (url && nFilled > 1
           ? '<select class="ppos" data-i="' + i + '" title="Position — change it to move this photo" aria-label="Position of photo ' + (pos + 1) + '">' + opts + '</select>'
           : '<span class="ppos-sp" aria-hidden="true"></span>') +
-        '<button class="pstar' + (isPrim ? ' on' : '') + '" type="button" title="Use as the default photo" aria-label="Make photo ' + (i + 1) + ' the default" aria-pressed="' + isPrim + '" data-a="' + actionPrimary + '" data-i="' + i + '"' + (extra || '') + '>★</button>' +
+        (url
+          ? '<button class="pmain' + (isMain ? ' on' : '') + '" type="button" title="Use this as the product’s main photo — the one shown on category pages, search and the homepage" aria-label="Use photo ' + (i + 1) + ' as the main photo" aria-pressed="' + isMain + '" data-a="p-main-img" data-url="' + esc(url) + '">' + (isMain ? 'MAIN' : '✓') + '</button>'
+          : '<span class="pmain-sp" aria-hidden="true"></span>') +
         '<button class="pup" type="button" data-a="upload" data-for="' + id + '" data-folder="products" data-max="1600" aria-label="Upload photo ' + (i + 1) + '">⤒</button></div>';
     }).join('') + '</div>' +
       (nFilled > 1 ? '<p class="hint" style="margin:6px 0 0">Drag a photo onto another slot to move it there, or change its number. Everything in between shifts along.</p>' : '');
@@ -163,41 +165,6 @@
       push('', (p.images || []).concat([p.image]));
     }
     return groups;
-  }
-
-  /* Which photo represents the product in the grid, search and the homepage. Without this the code
-     takes the first photo it finds, which on these collections is often a care label or a lid cover. */
-  function cardPhotoPanel(p) {
-    var groups = photoGroups(p);
-    if (!groups.length) return '';
-    var chosen = String(p.cardImage || '').trim();
-    var known = groups.some(function (g) { return g.photos.indexOf(chosen) >= 0; });
-    var tile = function (url, sel, label) {
-      return '<button class="cardpick' + (sel ? ' on' : '') + '" type="button" data-a="p-card-img" data-url="' + esc(url) + '"' +
-        ' aria-pressed="' + !!sel + '" title="' + esc(label) + '">' +
-        (url ? '<img src="' + esc(HW.asset(HW.m.thumb(url))) + '" alt="" loading="lazy">' : '<span class="cardpick-auto">Auto</span>') +
-        '<span class="cardpick-tag">' + esc(label) + '</span></button>';
-    };
-    var body = groups.map(function (g, i) {
-      var has = g.photos.indexOf(chosen) >= 0;
-      var strip = '<div class="cardpicks">' + g.photos.map(function (u) {
-        return tile(u, chosen === u, chosen === u ? 'Grid photo' : 'Use this');
-      }).join('') + '</div>';
-      if (!g.label) return strip;
-      return '<details class="colgroup"' + (has || (!chosen && i === 0) ? ' open' : '') + '>' +
-        '<summary>' + esc(g.label) + ' <span class="muted" style="font-weight:400">· ' + g.photos.length + ' photo' + (g.photos.length === 1 ? '' : 's') + '</span>' +
-        (has ? ' ' + A.ui.tag('Grid photo', 'green') : '') + '</summary>' +
-        '<div class="gbody">' + strip + '</div></details>';
-    }).join('');
-    return '<section class="panel"><h2 class="ph3">Photo shown on the grid</h2>' +
-      '<p class="hint" style="margin:-6px 0 12px">Pick the photo shoppers see in the category grid, in search and on the homepage. ' +
-      'Leave it on Auto to use the first photo, as before. The product page still shows every photo.</p>' +
-      '<div class="cardpicks" style="margin-bottom:12px;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))">' +
-      tile('', !chosen, chosen ? 'Auto' : 'Grid photo') + '</div>' +
-      body +
-      (chosen && !known
-        ? '<p class="hint bad" style="margin-top:10px">The photo chosen here is no longer on this product, so the grid falls back to the first one.</p>'
-        : '') + '</section>';
   }
 
   function simplePanels(p) {
@@ -308,7 +275,6 @@
         ui.field('Badge (optional)', '@badge', p.badge, { options: [['', 'No badge']].concat(m.BADGES.concat(p.badge && m.BADGES.indexOf(p.badge) < 0 ? [p.badge] : []).map(function (b) { return [b, b]; })),
           hint: 'Small label on the product card.' }) +
         ui.check('Featured on homepage', '@featured', p.featured) + ui.check('Hide from shoppers (draft)', '@hidden', p.hidden)) +
-      cardPhotoPanel(p) +
       '<section class="panel"><h2 class="ph3">Product type</h2><div class="ptype">' +
       '<button class="' + (!coll ? 'active' : '') + '" type="button" data-a="p-type" data-type="simple" aria-pressed="' + !coll + '"><b>Simple product</b><span>One price, one set of photos.</span></button>' +
       '<button class="' + (coll ? 'active' : '') + '" type="button" data-a="p-type" data-type="collection" aria-pressed="' + coll + '"><b>Collection with variations</b><span>Color &amp; size options, each its own SKU.</span></button></div></section>' +
@@ -544,7 +510,14 @@
     rer();
   };
   A.actions['p-primary'] = function (el) { A.edit.primary = +el.dataset.i; rer(); };
-  A.actions['p-card-img'] = function (el) { A.edit.cardImage = el.dataset.url || ''; rer(); };
+  /* The product's main photo: the shot used on category pages, search and the homepage.
+     Set on the photo itself, under the size it belongs to, rather than in a panel of its own.
+     Clicking the marked photo again clears it, and the first photo of the first size takes over. */
+  A.actions['p-main-img'] = function (el) {
+    var u = el.dataset.url || '';
+    A.edit.cardImage = (String(A.edit.cardImage || '').trim() === u) ? '' : u;
+    rer();
+  };
   A.actions['p-color-add'] = function () { optC(A.edit).values.push({ id: u.uid('cl'), label: 'New color', hex: SWATCH[Math.floor(Math.random() * SWATCH.length)], images: blank8(), video: '', primary: 0 }); A.openColor = optC(A.edit).values.length - 1; rer(); };
   A.actions['p-color-remove'] = function (el) {
     var o = optC(A.edit); if (o.values.length <= 1) { u.toast('Keep at least one color'); return; }
