@@ -6,7 +6,7 @@
 
   var A = HW.A, u = HW.u, esc = u.esc;
   /* One column per photo, so every link sits in its own cell instead of all of them crammed into one. */
-  var IMG_COLS = ['image_1', 'image_2', 'image_3', 'image_4', 'image_5', 'image_6', 'image_7', 'image_8'];
+  var IMG_COLS = []; for (var _i = 1; _i <= A.PHOTO_SLOTS; _i++) IMG_COLS.push('image_' + _i);
   var COLS = ['handle', 'name', 'type', 'category', 'subcategory', 'sku', 'upc', 'color', 'size', 'price', 'sale_price', 'stock']
     .concat(IMG_COLS, ['description', 'features', 'care', 'material', 'collection', 'origin', 'badge', 'featured', 'hidden',
       'seo_title', 'seo_description', 'image_alt']);
@@ -61,7 +61,7 @@
     IMG_COLS.forEach(function (k) { if (r[k]) l.push(str(r[k])); });
     return l.length ? l : list(r.images);
   }
-  function pad8(l) { l = l.slice(0, 8); while (l.length < 8) l.push(''); return l; }
+  function padSlots(l) { l = l.slice(0, A.PHOTO_SLOTS); while (l.length < A.PHOTO_SLOTS) l.push(''); return l; }
 
   /* ================================================================ *
    * Export
@@ -273,9 +273,9 @@
         var col = was ? byId(cOpt.values, was.color) : null;
         if (col) rename(col, r.color, 'color', r.line);
         else col = cOpt.values.find(function (c) { return same(c.label, r.color); });
-        if (!col) { col = { id: u.uid('cl'), label: r.color, hex: '#C9BBA6', images: pad8([]), primary: 0, video: '' }; cOpt.values.push(col); }
+        if (!col) { col = { id: u.uid('cl'), label: r.color, hex: '#C9BBA6', images: padSlots([]), primary: 0, video: '' }; cOpt.values.push(col); }
         if (r.color_hex && !same(r.color_hex, col.hex)) { if (/^#[0-9a-f]{6}$/i.test(r.color_hex)) col.hex = r.color_hex.toUpperCase(); else errors.push('Line ' + r.line + ': color_hex must look like #5E86B5'); }
-        if (r.color_images && list(r.color_images).join('|') !== photos(col.images, col.primary).join('|')) { col.images = pad8(checkUrls(list(r.color_images), r.line)); col.primary = 0; }
+        if (r.color_images && list(r.color_images).join('|') !== photos(col.images, col.primary).join('|')) { col.images = padSlots(checkUrls(list(r.color_images), r.line)); col.primary = 0; }
         var sz = was ? byId(sOpt.values, was.size) : null;
         if (sz) rename(sz, r.size, 'size', r.line);
         else sz = sOpt.values.find(function (s) { return same(s.label, r.size); });
@@ -388,7 +388,7 @@
     ['color / size', 'Collections only: the color name and size name of this row.'],
     ['price / sale_price', 'In dollars. Leave sale_price empty for no sale; type <code>none</code> to remove a sale.'],
     ['stock', 'Quantity on hand (whole number).'],
-    ['image_1 / image_2', 'Photo links for this SKU (https://…) — one per cell, through <code>image_8</code>. <code>image_1</code> is the main photo.'],
+    ['image_1 / image_2', 'Photo links for this SKU (https://…) — one per cell, through <code>image_' + A.PHOTO_SLOTS + '</code>. <code>image_1</code> is the main photo.'],
     ['description / features / care / material / origin', 'Product text. Features: one bullet per item, separated by <code> | </code>.'],
     ['badge', 'Optional label on the product card. One of: ' + HW.m.BADGES.map(function (b) { return '<code>' + b + '</code>'; }).join(', ') + '. Type <code>none</code> to remove it.'],
     ['featured', '<code>yes</code> puts it in “Featured this season” on the homepage.'],

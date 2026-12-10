@@ -83,7 +83,7 @@
      moving the links between boxes. Two ways to do it: drag the thumbnail onto the slot you
      want, or set the number beside it. Both go through moveByPos below. */
   function photoGrid(bindBase, images, primary, actionPrimary, extra, key) {
-    var imgs = (images || []).slice(0, 8); while (imgs.length < 8) imgs.push('');
+    var imgs = (images || []).slice(0, A.PHOTO_SLOTS); while (imgs.length < A.PHOTO_SLOTS) imgs.push('');
     var nFilled = imgs.filter(Boolean).length;
     return '<div class="photogrid8" data-key="' + esc(key || '') + '">' + imgs.map(function (url, i) {
       var id = 'ph_' + bindBase.replace(/[^a-z0-9]/gi, '_') + '_' + i;
@@ -110,7 +110,7 @@
      closing the gap behind it — the way dragging a card in a list behaves. The default photo
      follows its own picture rather than keeping its number. Returns null when nothing moves. */
   function moveByPos(images, primary, from, to) {
-    var arr = (images || []).slice(0, 8);
+    var arr = (images || []).slice(0, A.PHOTO_SLOTS);
     var items = [];
     arr.forEach(function (url, slot) { if (url) items.push({ url: url, slot: slot }); });
     if (items.length < 2) return null;
@@ -121,7 +121,7 @@
     if (!keep) keep = items[0];
     items.splice(to, 0, items.splice(from, 1)[0]);
     var out = items.map(function (it) { return it.url; });
-    while (out.length < 8) out.push('');
+    while (out.length < A.PHOTO_SLOTS) out.push('');
     return { images: out, primary: Math.max(0, items.indexOf(keep)), from: from, to: to };
   }
 
@@ -384,7 +384,7 @@
 
   function openEditor(key, obj) {
     A.edit = obj; A.editKey = key; A.slugTouched = key !== 'new'; A.openColor = 0; A.openVariant = null; A.photoMoves = {};
-    if (!isColl(obj)) { obj.images = (obj.images || []).slice(0, 8); while (obj.images.length < 8) obj.images.push(''); }
+    if (!isColl(obj)) { obj.images = (obj.images || []).slice(0, A.PHOTO_SLOTS); while (obj.images.length < A.PHOTO_SLOTS) obj.images.push(''); }
     var start = JSON.stringify(obj);
     A.editDirty = function () { return JSON.stringify(A.edit) !== start; };
     A.commitEdit = commit;
@@ -543,13 +543,13 @@
   A.actions['p-var-primary'] = function (el) { variant(el.dataset.key).primary = +el.dataset.i; A.openVariant = el.dataset.key; rer(); };
   A.actions['p-var-copy-color'] = function (el) {
     var cid = el.dataset.key.split('__')[0], c = optC(A.edit).values.find(function (x) { return x.id === cid; });
-    var o = variant(el.dataset.key); o.images = (c.images || []).slice(0, 8); o.primary = c.primary || 0; if (c.video) o.video = c.video;
+    var o = variant(el.dataset.key); o.images = (c.images || []).slice(0, A.PHOTO_SLOTS); o.primary = c.primary || 0; if (c.video) o.video = c.video;
     A.openVariant = el.dataset.key; rer();
   };
   A.actions['p-var-copy-all'] = function (el) {
     var src = variant(el.dataset.key), cid = el.dataset.key.split('__')[0];
     if (!confirm('Copy these photos to every size in this color? Sizes with their own photos will be replaced.')) return;
-    optS(A.edit).values.forEach(function (s) { var o = variant(cid + '__' + s.id); o.images = (src.images || []).slice(0, 8); o.primary = src.primary || 0; if (src.video) o.video = src.video; });
+    optS(A.edit).values.forEach(function (s) { var o = variant(cid + '__' + s.id); o.images = (src.images || []).slice(0, A.PHOTO_SLOTS); o.primary = src.primary || 0; if (src.video) o.video = src.video; });
     rer(); u.toast('Copied to all sizes');
   };
   A.actions['p-var-clear'] = function (el) { var o = variant(el.dataset.key); delete o.images; delete o.primary; delete o.video; A.openVariant = el.dataset.key; rer(); };

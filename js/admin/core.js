@@ -5,9 +5,13 @@
   var u = HW.u, esc = u.esc;
   var cfg = window.HW_CONFIG || {};
   var IDLE_MINUTES = 30;
+  /* Photo slots per SKU. A size shows its own photos plus the colour's shared ones
+     (wash label, shade chart, dimension cards), and the fullest of those comes to 10. */
+  var PHOTO_SLOTS = 12;
   var ACTIVE_KEY = 'hw:adminActive', UNSAVED_KEY = 'hw:adminUnsaved';
 
   var A = HW.A = {
+    PHOTO_SLOTS: PHOTO_SLOTS,
     sb: null, user: null,
     store: null, storeAt: null, draft: null,
     priv: null, privAt: null, privDraft: null,
