@@ -328,8 +328,8 @@ fieldset.fld legend{font-size:13px;font-weight:600;margin:0 0 6px;padding:0}
 .p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 22px}
 .pcard{background:transparent;display:flex;flex-direction:column}
 /* Square photo wells: the PIM shots are square, so a square card shows the whole rug or towel. */
-.pcard .imgwrap{position:relative;border-radius:var(--r);overflow:hidden;background:var(--linen);aspect-ratio:1/1;box-shadow:var(--shadow)}
-.pcard .imgwrap .ph{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .5s}
+.pcard .imgwrap{position:relative;border-radius:var(--r);overflow:hidden;background:#fff;aspect-ratio:1/1;box-shadow:var(--shadow)}
+.pcard .imgwrap .ph{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;transition:transform .5s}
 .pcard:hover .imgwrap .ph{transform:scale(1.04)}
 .pcard .badge{position:absolute;top:12px;left:12px;background:#fff;color:var(--ink);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:5px 10px;border-radius:999px}
 .pcard .badge.sale{background:var(--clay);color:#fff}
@@ -726,7 +726,8 @@ main:focus{outline:none}
 [hidden]{display:none!important}
 
 /* ---- real <img> in place of background images (same look) ---- */
-.pcard .imgwrap .ph,.cat-tile .ph{display:block;width:100%;height:100%;object-fit:cover}
+.pcard .imgwrap .ph{display:block;width:100%;height:100%;object-fit:contain}
+.cat-tile .ph{display:block;width:100%;height:100%;object-fit:cover}
 .pcard .imgwrap>a{position:absolute;inset:0;display:block}
 .pcard .imgwrap>a .ph{position:absolute;inset:0}
 .pcard.is-out .imgwrap .ph{opacity:.72}
