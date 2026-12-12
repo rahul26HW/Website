@@ -108,12 +108,54 @@
     }, true);
   }());
 
+  /* The frame takes the shape of the picture in it, so nothing is cropped and no empty
+     bands are left over. Photos vary: square product shots, taller dimension charts, wider
+     care cards. The shape is read off the file once the browser has it, which is why this
+     listens for the load rather than trusting the width and height on the tag.
+
+     The range is held between 3:4 and 4:3. Without it a panorama would squash the frame
+     into a strip and shove the page about every time the shopper steps a photo; anything
+     past the limit is shown whole inside the nearest allowed shape instead. The canvas is
+     white and so are the backgrounds of those photos, so the leftover reads as part of the
+     picture. A video keeps the square.
+
+     No transition on aspect-ratio: animating it leaves the computed value behind the one
+     that was set, and the frame stops following the photo. */
+  (function () {
+    var MIN = 3 / 4, MAX = 4 / 3;
+
+    function shape(img) {
+      var g = img.parentNode;
+      while (g && !(g.classList && g.classList.contains('gallery'))) g = g.parentNode;
+      if (!g) return;
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return;
+      var r = Math.max(MIN, Math.min(MAX, w / h));
+      g.style.aspectRatio = r.toFixed(4);
+      if (HW.gallery && HW.gallery.fit) HW.gallery.fit();
+    }
+
+    /* load does not bubble, so it is caught on the way down instead. */
+    document.addEventListener('load', function (e) {
+      var t = e.target;
+      if (t && t.tagName === 'IMG' && t.classList.contains('ph')) shape(t);
+    }, true);
+
+    /* A picture already in the cache can be complete before the listener is reached. */
+    HW.shapeGallery = function () {
+      u.qsa('.pdp .gallery img.ph').forEach(function (img) { if (img.complete) shape(img); });
+      u.qsa('.pdp .gallery .galvideo').forEach(function (v) {
+        var g = v.parentNode; if (g && g.style) g.style.aspectRatio = '1';
+      });
+    };
+  }());
+
   HW.gallery = {
     set: function (i) {
       if (!gal || !gal.items[i]) return;
       gal.idx = i;
       var mEl = document.getElementById('galMain');
-      if (mEl) mEl.innerHTML = mainHTML(gal.items[i], gal.alt + (gal.items.length > 1 ? ' — photo ' + (i + 1) : ''), false);
+      if (mEl) { mEl.innerHTML = mainHTML(gal.items[i], gal.alt + (gal.items.length > 1 ? ' — photo ' + (i + 1) : ''), false); HW.shapeGallery(); }
       u.qsa('.vthumbs .vth').forEach(function (b, j) {
         b.classList.toggle('active', j === i);
         if (j === i) { b.setAttribute('aria-current', 'true'); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); }
@@ -399,7 +441,7 @@
     var tabs = document.getElementById('pdpTabs');
     if (tabs) tabs.innerHTML = r.tabs;
     if (focusSel) { var f = holder.querySelector(focusSel); if (f) f.focus(); }
-    HW.gallery.fit();
+    HW.gallery.fit(); HW.shapeGallery();
     fitSwatches();
     HW.snip && HW.snip.refresh();
     stickyBuy();
@@ -780,7 +822,7 @@
         jsonld: [HW.ld.product(p), HW.ld.breadcrumb([['Home', '/']].concat(cat ? [[cat.name, '/category/' + cat.slug]] : []).concat([[p.name, '/product/' + p.slug]]))],
         image: m.primaryImage(p)
       },
-      after: function () { HW.gallery.fit(); fitSwatches(); HW.recent.add(p.id); if (p.summary) loadFull(p);
+      after: function () { HW.gallery.fit(); HW.shapeGallery(); fitSwatches(); HW.recent.add(p.id); if (p.summary) loadFull(p);
         if (HW.reviews) HW.reviews.section(p.id, 'rvMount');
         socialProof(p.id); liveViewers(p.id); HW.buzz.start(); }
     };
