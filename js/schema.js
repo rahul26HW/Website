@@ -146,9 +146,14 @@
     return s;
   }
 
-  function pad8(arr) {
-    var a = Array.isArray(arr) ? arr.slice(0, 8).map(fixImageUrl) : [];
-    while (a.length < 8) a.push('');
+  /* Photo slots per colour or SKU. A size shows its own photos plus the colour's shared ones
+     (wash label, shade chart, dimension cards), and the fullest of those comes to ten.
+     The admin reads this same number, so the two never disagree. */
+  var PHOTO_SLOTS = 12;
+
+  function padSlots(arr) {
+    var a = Array.isArray(arr) ? arr.slice(0, PHOTO_SLOTS).map(fixImageUrl) : [];
+    while (a.length < PHOTO_SLOTS) a.push('');
     return a;
   }
 
@@ -249,18 +254,18 @@
           }
           if (o.type !== 'color') return;
           o.values.forEach(function (c) {
-            c.images = pad8(c.images);
+            c.images = padSlots(c.images);
             if (typeof c.video !== 'string') c.video = '';
             if (typeof c.primary !== 'number') c.primary = 0;
           });
         });
         Object.keys(p.variants).forEach(function (k) {
           var v = p.variants[k];
-          if (Array.isArray(v.images)) v.images = pad8(v.images);
+          if (Array.isArray(v.images)) v.images = padSlots(v.images);
         });
       } else {
         if (!Array.isArray(p.images)) p.images = p.image ? [p.image] : [];
-        p.images = pad8(p.images);
+        p.images = padSlots(p.images);
         if (typeof p.video !== 'string') p.video = '';
         if (typeof p.primary !== 'number') p.primary = 0;
         p.sku = str(p.sku);
@@ -465,6 +470,7 @@
   return {
     SCHEMA_VERSION: SCHEMA_VERSION,
     SHIPPING_TOKEN: SHIPPING_TOKEN,
+    PHOTO_SLOTS: PHOTO_SLOTS,
     defaults: defaults,
     legalPages: legalPages,
     normalizeStore: normalizeStore,
